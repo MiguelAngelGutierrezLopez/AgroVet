@@ -2,7 +2,8 @@
 builder = "RAILPACK"
 
 [build.variables]
-APT_PACKAGES = "libcairo2-dev pkg-config"
+RAILPACK_BUILD_APT_PACKAGES = "libcairo2-dev pkg-config"
+RAILPACK_DEPLOY_APT_PACKAGES = "libcairo2"
 
 [deploy]
 startCommand = "python main.py"
