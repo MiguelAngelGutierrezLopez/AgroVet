@@ -100,6 +100,23 @@ def product_history_schema_is_current():
     cursor = connection.cursor()
     try:
         schema = Config.DB_CONFIG['database']
+
+        cursor.execute(
+            """
+            SELECT COLUMN_TYPE
+            FROM information_schema.COLUMNS
+            WHERE TABLE_SCHEMA = %s
+              AND TABLE_NAME = 'proveedor'
+              AND COLUMN_NAME = 'producto'
+            """,
+            (schema,),
+        )
+        provider_product_column = cursor.fetchone()
+        if provider_product_column is None:
+            return False
+        if not str(provider_product_column[0]).lower().startswith('text'):
+            return False
+
         cursor.execute(
             """
             SELECT 1
@@ -210,6 +227,7 @@ def apply_product_history_migrations():
         '004_create_cierre_caja.py',
         '005_create_cierre_caja_ajustes.py',
         '006_add_cierre_caja_notas.py',
+        '007_expand_provider_product_summary.py',
     )
     original_argv = sys.argv[:]
     try:

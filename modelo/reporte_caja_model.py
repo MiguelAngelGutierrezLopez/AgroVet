@@ -1102,9 +1102,16 @@ class ReporteCajaModel:
             responsables_presentes = str(datos.get('responsables_presentes', cierre.get('responsables_presentes') or '')).strip() or None
 
             ajustes = ReporteCajaModel.obtener_ajustes_banco(fecha_cierre)
-            ajuste_neto = ajustes['saldo_neto']
+            ajuste_neto = (
+                ajustes['saldo_neto']
+                if ajustes['ajustes']
+                else float(cierre.get('ajuste_banco_externo') or 0)
+            )
+            fecha_inicio_movimientos = ReporteCajaModel._serializar_fecha(
+                cierre.get('fecha_inicio_movimientos')
+            ) or fecha_cierre
             movimientos = ReporteCajaModel._obtener_movimientos_para_cierre(
-                fecha_cierre, fecha_cierre
+                fecha_inicio_movimientos, fecha_cierre
             )
             saldo_final_efectivo = (
                 saldo_inicial_efectivo
@@ -1173,11 +1180,18 @@ class ReporteCajaModel:
             apertura_banco = saldo_final_banco
             for cierre_siguiente in cierres_siguientes:
                 fecha_siguiente = cierre_siguiente['fecha_cierre'].isoformat()
+                fecha_inicio_siguiente = ReporteCajaModel._serializar_fecha(
+                    cierre_siguiente.get('fecha_inicio_movimientos')
+                ) or fecha_siguiente
                 movimientos_siguientes = ReporteCajaModel._obtener_movimientos_para_cierre(
-                    fecha_siguiente, fecha_siguiente
+                    fecha_inicio_siguiente, fecha_siguiente
                 )
                 ajustes_siguientes = ReporteCajaModel.obtener_ajustes_banco(fecha_siguiente)
-                ajuste_neto_siguiente = ajustes_siguientes['saldo_neto']
+                ajuste_neto_siguiente = (
+                    ajustes_siguientes['saldo_neto']
+                    if ajustes_siguientes['ajustes']
+                    else float(cierre_siguiente.get('ajuste_banco_externo') or 0)
+                )
                 final_efectivo = (
                     apertura_efectivo
                     + movimientos_siguientes['ingresos_manuales_efectivo']
